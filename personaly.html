@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Daily Planner</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-p6O1XQqXxg7u6+9eH6X0Kq2r+Y1o1k6gJgK6G2r1n2s0xVf1z9X0hQ6Yt9QJ1fZ1X3K7u4aF9k1b2c3d4e5f6g==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <!-- day.js for time formatting -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.9/dayjs.min.js"></script>
+  <!-- SweetAlert2 (optional, for nice alerts) -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    :root{
+      --bg:#f4f7fb; --card:#ffffff; --muted:#6b7280; --accent:#0ea5a4; --danger:#ef4444;
+      --glass: rgba(255,255,255,0.7);
+    }
+    *{box-sizing:border-box}
+    body{font-family:'Inter',system-ui,Arial; margin:0; background:linear-gradient(180deg,#eef2f7 0%, #f8fafc 100%); color:#111}
+    .container{max-width:980px;margin:28px auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .title{display:flex;align-items:center;gap:14px}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#60a5fa);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    h1{margin:0;font-size:20px}
+    .date{color:var(--muted);font-size:14px}
+
+    /* layout */
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+    @media (max-width:880px){.grid{grid-template-columns:1fr}}
+
+    /* left: planner */
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(20,20,40,0.06)}
+    .add-form{display:flex;gap:10px;flex-wrap:wrap}
+    .add-form input[type="text"], .add-form input[type="time"], .add-form select{padding:10px;border:1px solid #e6e9ef;border-radius:8px;flex:1;min-width:160px}
+    .add-form button{background:var(--accent);border:none;color:white;padding:10px 14px;border-radius:8px;cursor:pointer}
+
+    .filters{display:flex;gap:8px;margin-top:12px}
+    .filters button{padding:8px 10px;border-radius:8px;border:1px solid #e6e9ef;background:transparent;cursor:pointer}
+    .filters button.active{background:var(--accent);color:white;border:none}
+
+    .tasks{margin-top:14px;display:grid;gap:10px}
+    .task{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;border:1px solid #eef2f6;transition:all .18s ease;background:linear-gradient(180deg,var(--glass),transparent)}
+    .task.done{opacity:0.6;text-decoration:line-through}
+    .task .time{min-width:72px;font-weight:600;color:var(--muted)}
+    .task .desc{flex:1}
+    .task .actions{display:flex;gap:8px;align-items:center}
+    .task .actions button{background:transparent;border:none;cursor:pointer}
+
+    /* right column */
+    .sidebar .section{margin-bottom:12px}
+    .timeblocks{display:grid;gap:8px}
+    .timeblock{padding:10px;border-radius:8px;border:1px solid #eef2f6;display:flex;align-items:center;justify-content:space-between}
+    .timeblock.past{background:#f8fafc;color:#9ca3af}
+    .timeblock.present{background:#fff7ed;border-color:#ffedd5}
+    .timeblock.future{background:#ecfeff;border-color:#cffafe}
+    .quote{font-style:italic;color:var(--muted)}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* small animations */
+    .fade-in{animation:fadeIn .35s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <div class="logo">DP</div>
+        <div>
+          <h1>My Daily Planner</h1>
+          <div class="date" id="todayDisplay">Loading date...</div>
+        </div>
+      </div>
+      <div>
+        <button id="exportBtn" title="Export tasks" style="padding:10px 12px;border-radius:10px;border:1px solid #e6e9ef;background:transparent;cursor:pointer"><i class="fa fa-download"></i> Export</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section>
+        <div class="card">
+          <form id="taskForm" class="add-form" autocomplete="off">
+            <input type="text" id="taskDesc" placeholder="Task description (eg. Study, Gym)" required />
+            <input type="time" id="taskTime" />
+            <select id="taskPriority">
+              <option value="normal">Normal</option>
+              <option value="high">High Priority</option>
+            </select>
+            <button type="submit">Add Task</button>
+
+            <div class="filters" style="width:100%">
+              <button type="button" data-filter="all" class="active">All</button>
+              <button type="button" data-filter="morning">Morning</button>
+              <button type="button" data-filter="afternoon">Afternoon</button>
+              <button type="button" data-filter="evening">Evening</button>
+            </div>
+          </form>
+
+          <div class="tasks" id="tasksList" aria-live="polite"></div>
+        </div>
+
+        <footer>Built with HTML/CSS/JS • Saves to localStorage • Responsive</footer>
+      </section>
+
+      <aside class="sidebar">
+        <div class="card section">
+          <h3 style="margin:0 0 10px 0">Time Blocks</h3>
+          <div class="timeblocks" id="timeBlocks">
+            <!-- generated by JS -->
+          </div>
+        </div>
+
+        <div class="card section">
+          <h3 style="margin:0 0 10px 0">Motivation</h3>
+          <div class="quote" id="quote">"Don't watch the clock; do what it does. Keep going."</div>
+        </div>
+
+        <div class="card section">
+          <h3 style="margin:0 0 10px 0">Quick Tips</h3>
+          <ul style="margin:0;padding-left:18px;color:var(--muted)">
+            <li>Keep tasks small and specific</li>
+            <li>Use time input or approximate time</li>
+            <li>Mark done to clear mental load</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    // Reference to PDF requirements: Web Development Internship Week 4 Project. See uploaded file. fileciteturn0file0
+
+    // Utility - format date using dayjs when available, otherwise fallback
+    const formatFullDate = () => {
+      if (window.dayjs) return dayjs().format('dddd, MMM D, YYYY');
+      const d = new Date();
+      return d.toLocaleDateString();
+    }
+
+    document.getElementById('todayDisplay').textContent = formatFullDate();
+
+    // Local storage key
+    const STORAGE_KEY = 'daily_planner_tasks_v1';
+
+    // Elements
+    const taskForm = document.getElementById('taskForm');
+    const taskDesc = document.getElementById('taskDesc');
+    const taskTime = document.getElementById('taskTime');
+    const taskPriority = document.getElementById('taskPriority');
+    const tasksList = document.getElementById('tasksList');
+    const filters = document.querySelectorAll('.filters button');
+    const timeBlocksEl = document.getElementById('timeBlocks');
+    const exportBtn = document.getElementById('exportBtn');
+
+    let tasks = [];
+    let activeFilter = 'all';
+
+    // Load from localStorage
+    function loadTasks(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        tasks = raw ? JSON.parse(raw) : [];
+      }catch(e){ tasks = [] }
+    }
+
+    function saveTasks(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    // Helpers
+    function uid(){return Date.now().toString(36) + Math.random().toString(36).slice(2,7)}
+
+    function timeOfDayLabel(timeStr){
+      if(!timeStr) return 'unspecified';
+      const [h,m] = timeStr.split(':').map(Number);
+      if(h>=5 && h<12) return 'morning';
+      if(h>=12 && h<17) return 'afternoon';
+      return 'evening';
+    }
+
+    function addTask(desc, time, priority){
+      const newTask = {id:uid(), desc:desc.trim(), time:time||'', priority:priority||'normal', done:false, createdAt:Date.now()};
+      tasks.unshift(newTask);
+      saveTasks();
+      renderTasks();
+      // small success alert
+      if(window.Swal) Swal.fire({toast:true,position:'top-end',timer:1200,showConfirmButton:false,icon:'success',title:'Task added'});
+    }
+
+    function deleteTask(id){
+      tasks = tasks.filter(t=>t.id!==id);
+      saveTasks();
+      renderTasks();
+    }
+
+    function toggleDone(id){
+      const t = tasks.find(x=>x.id===id); if(!t) return; t.done = !t.done; saveTasks(); renderTasks();
+    }
+
+    // Render
+    function clearChildren(el){ while(el.firstChild) el.removeChild(el.firstChild) }
+
+    function renderTasks(){
+      clearChildren(tasksList);
+      const list = tasks.filter(t => activeFilter==='all' ? true : timeOfDayLabel(t.time)===activeFilter);
+      if(list.length===0){
+        const p = document.createElement('div'); p.className='fade-in'; p.style.color='var(--muted)'; p.textContent='No tasks yet — add one above.'; tasksList.appendChild(p); return;
+      }
+      list.forEach(task=>{
+        const el = document.createElement('div'); el.className='task fade-in';
+        if(task.done) el.classList.add('done');
+
+        // time block color logic
+        const timeText = task.time || '—';
+        const timeSpan = document.createElement('div'); timeSpan.className='time'; timeSpan.textContent = timeText;
+
+        const desc = document.createElement('div'); desc.className='desc'; desc.innerHTML = `<div style="font-weight:600">${escapeHtml(task.desc)}</div><div style="font-size:12px;color:var(--muted);margin-top:6px">Priority: ${task.priority}</div>`;
+
+        const actions = document.createElement('div'); actions.className='actions';
+        const doneBtn = document.createElement('button'); doneBtn.title='Mark done'; doneBtn.innerHTML = task.done ? '<i class="fa fa-undo"></i>' : '<i class="fa fa-check"></i>';
+        doneBtn.onclick = ()=> toggleDone(task.id);
+        const delBtn = document.createElement('button'); delBtn.title='Delete'; delBtn.innerHTML = '<i class="fa fa-trash"></i>'; delBtn.onclick = ()=>{
+          if(window.Swal){
+            Swal.fire({title:'Delete task?',icon:'warning',showCancelButton:true}).then(res=>{ if(res.isConfirmed) deleteTask(task.id) });
+          }else{ if(confirm('Delete?')) deleteTask(task.id) }
+        };
+        actions.appendChild(doneBtn); actions.appendChild(delBtn);
+
+        el.appendChild(timeSpan); el.appendChild(desc); el.appendChild(actions);
+        tasksList.appendChild(el);
+      })
+    }
+
+    // simple escaping
+    function escapeHtml(unsafe){ return unsafe.replace(/[&<>"']/g, function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#039;"}[m]}); }
+
+    // Time blocks (color-code past/present/future)
+    function renderTimeBlocks(){
+      clearChildren(timeBlocksEl);
+      const now = new Date();
+      const currentHour = now.getHours();
+      // show blocks for 6am..9pm
+      for(let h=6; h<=21; h++){
+        const block = document.createElement('div'); block.className='timeblock fade-in';
+        const label = (h%12===0?12:h%12) + ':00 ' + (h<12? 'AM':'PM');
+        block.innerHTML = `<div>${label}</div><div style="font-weight:600">${tasks.filter(t=>t.time && Number(t.time.split(':')[0])===h).length} tasks</div>`;
+        if(h < currentHour) block.classList.add('past');
+        else if(h===currentHour) block.classList.add('present');
+        else block.classList.add('future');
+        timeBlocksEl.appendChild(block);
+      }
+    }
+
+    // Filters
+    filters.forEach(btn=>btn.addEventListener('click', ()=>{
+      filters.forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      renderTasks();
+    }))
+
+    // Form submit
+    taskForm.addEventListener('submit', e=>{
+      e.preventDefault();
+      const desc = taskDesc.value.trim();
+      const time = taskTime.value;
+      const pr = taskPriority.value;
+      if(!desc) return;
+      addTask(desc, time, pr);
+      taskForm.reset();
+      taskDesc.focus();
+      renderTimeBlocks();
+    })
+
+    // Export tasks
+    exportBtn.addEventListener('click', ()=>{
+      const dataStr = JSON.stringify(tasks, null, 2);
+      const blob = new Blob([dataStr], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download = 'tasks.json'; a.click(); URL.revokeObjectURL(url);
+    })
+
+    // Periodic updates (update time blocks and render)
+    function periodic(){ renderTimeBlocks(); renderTasks(); }
+
+    // Initial load
+    loadTasks(); periodic();
+
+    // update every minute to keep present/past/future accurate
+    setInterval(periodic, 60_000);
+
+    // small helper to pick a quote (optional enhancement)
+    (function pickQuote(){
+      const quotes = [
+        "Don't watch the clock; do what it does. Keep going.",
+        "Start where you are. Use what you have. Do what you can.",
+        "Small daily improvements are the key to staggering long-term results.",
+        "Focus on being productive instead of busy."
+      ];
+      document.getElementById('quote').textContent = quotes[Math.floor(Math.random()*quotes.length)];
+    })();
+
+    // Accessibility: keyboard shortcut to focus input (press 'n')
+    document.addEventListener('keydown', (e)=>{ if(e.key==='n' || e.key==='N') taskDesc.focus(); });
+
+  </script>
+</body>
+</html>
